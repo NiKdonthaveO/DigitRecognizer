@@ -3,15 +3,18 @@ from layer import Layer
 
 
 class NeuralNetwork:
-    def __init__(self, layers_sizes):
+    def __init__(self, layer_sizes,types):
+        self.allinputs=[]
+        self.layer_sizes = layer_sizes
         self.layers = []
-        for i in range(len(layers_sizes) - 1):
-            self.layers.append(Layer(layers_sizes[i], layers_sizes[i+1], "RELU"))
-        self.layers[-1].type = "SIGMOID" 
+        for i in range(len(layer_sizes) - 1):
+            self.layers.append(Layer(layer_sizes[i], layer_sizes[i+1],types[i]))
 
     def calculateOutputs (self, inputs):
+        self.allinputs =[inputs]
         for layer in self.layers:
             inputs = layer.forward(inputs)
+            self.allinputs.append(inputs)
         return inputs
     
     def save(self, filename):
@@ -30,3 +33,39 @@ class NeuralNetwork:
             layer.weights = network_data["weights"][i]
             layer.biases = network_data["biases"][i]
         print(f"Network loaded from {filename}")
+        
+    def get_all_gradients(self, predicted_outputs,target_outputs):
+        all_layer_gradients_weights= []
+        all_layer_gradients_biases= []
+
+
+        all_layer_gradients_weights.append(self.layers[-1].get_derivative_weights(self.allinputs[-2], predicted_outputs, target_outputs))
+        all_layer_gradients_biases.append(self.layers[-1].get_derivative_biases(self.allinputs[-2], predicted_outputs, target_outputs))
+
+        layer_ahead = self.layers[-1]
+
+        for i in reversed(range(len(self.layers)-1)):
+            current_layer = self.layers[i]
+            layer_delta_weights, layer_delta_biases = current_layer.get_error_gradiant(
+                inputs=self.allinputs[i], 
+                current_activations=self.allinputs[i + 1], 
+                next_layer_weights=layer_ahead.weights, 
+                next_layer_deltas=all_layer_gradients_biases[-1]
+            )
+           
+            all_layer_gradients_weights.append(layer_delta_weights)
+            all_layer_gradients_biases.append(layer_delta_biases)
+
+            layer_ahead = current_layer
+
+        all_layer_gradients_weights.reverse()
+        all_layer_gradients_biases.reverse()
+        return all_layer_gradients_weights, all_layer_gradients_biases
+    
+
+    def backpropagate(self, predicted_outputs, target_outputs, learning_rate):
+        all_layer_gradients_weights, all_layer_gradients_biases = self.get_all_gradients(predicted_outputs,target_outputs)
+
+        for i in range(len(self.layers)):
+            self.layers[i].update_weights(all_layer_gradients_weights[i], learning_rate)
+            self.layers[i].update_biases(all_layer_gradients_biases[i], learning_rate)
