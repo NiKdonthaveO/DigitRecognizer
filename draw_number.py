@@ -60,7 +60,7 @@ class DrawBoard:
                 ny = grid_y + dy
                 
                 if 0 <= nx < width and 0 <= ny < height:
-                    intensity = 60 if dx == 0 and dy == 0 else 20
+                    intensity = 60 if dx == 0 and dy == 0 else 10
                     
                     self.grid[ny][nx] = min(255, self.grid[ny][nx] + intensity)
                     

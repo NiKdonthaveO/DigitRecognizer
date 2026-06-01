@@ -4,8 +4,8 @@ from neural_network import NeuralNetwork
 from train import load_mnist_csv, get_target
 
 if __name__== "__main__":
-    neuralnetwork = NeuralNetwork([784, 128, 64, 10],["SIGMOID", "SIGMOID", "SOFTMAX"])
-    neuralnetwork.load("trained_network_mnist_old.json")
+    neuralnetwork = NeuralNetwork([784, 128, 64, 10],["RELU", "RELU", "SOFTMAX"])
+    neuralnetwork.load("trained_network_mnist_RELU.json")
     test_on = "mnist_test.csv"
 
     try:

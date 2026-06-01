@@ -52,7 +52,7 @@ class Layer:
         probabilities = [e / sum_exponents for e in exponents]
         return probabilities
     
-    def get_derivative_weights(self, inputs, predicted_outputs, target_outputs,getdeltas=False):
+    def get_output_gradiants(self, inputs, predicted_outputs, target_outputs,getdeltas=False):
         dCda = [2 * (predicted_outputs[j] - target_outputs[j]) for j in range(len(predicted_outputs))]
         dadz = []
         for x in predicted_outputs:
@@ -65,39 +65,26 @@ class Layer:
         dzdw= inputs
         dCdw =[]
         deltas = [dCda[j] * dadz[j] for j in range(len(predicted_outputs))]
+        dzdb= 1
+        dCdb =[]
 
         for j in range(len(predicted_outputs)):
-            layer_neuron_gradiant = []
+            layer_neuron_gradiant_weights = []
+            layer_neuron_gradiant_biases = []
+
+            layer_neuron_gradiant_biases = dCda[j] * dadz[j] * dzdb
+            dCdb.append(layer_neuron_gradiant_biases)
 
             for k in range(len(inputs)):
                 weight_gradient = deltas[j] * dzdw[k]
-                layer_neuron_gradiant.append(weight_gradient)
+                layer_neuron_gradiant_weights.append(weight_gradient)
 
-            dCdw.append(layer_neuron_gradiant)
+            dCdw.append(layer_neuron_gradiant_weights)
 
         if getdeltas:
             return deltas
         else:
-            return dCdw
-    
-    def get_derivative_biases(self, inputs, predicted_outputs, target_outputs):
-        dCda = [2 * (predicted_outputs[j] - target_outputs[j]) for j in range(len(predicted_outputs))]
-        dadz = []
-        for x in predicted_outputs:
-            if self.type == "SIGMOID":
-                dadz.append(x * (1.0 - x))
-            elif self.type == "RELU":
-                dadz.append(1.0 if x > 0 else 0.0)
-            elif self.type == "SOFTMAX":
-                dadz.append(1.0)
-        dzdb= 1
-        dCdb =[]
-        
-        for j in range(len(predicted_outputs)):
-            layer_neuron_gradiant = dCda[j] * dadz[j] * dzdb
-            dCdb.append(layer_neuron_gradiant)
-
-        return dCdb
+            return dCdw, dCdb
     
 
     def update_weights(self, dCdw, learning_rate):

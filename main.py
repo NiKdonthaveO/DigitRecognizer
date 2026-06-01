@@ -6,8 +6,8 @@ from draw_number import grid, width, height
 
 inputsize = width * height
 
-neuralnetwork = NeuralNetwork([inputsize, 128, 64, 10],["SIGMOID", "SIGMOID", "SOFTMAX"])
-neuralnetwork.load("trained_network_mnist_old.json")
+neuralnetwork = NeuralNetwork([inputsize, 128, 64, 10],["RELU", "RELU", "SOFTMAX"])
+neuralnetwork.load("trained_network_mnist_RELU.json")
 
 
 window = tk.Tk()

@@ -24,7 +24,7 @@ def get_target (label):
 import random
 
 def augment_image(flat_image):
-    #not sure if it works
+    #doesnt work
     shift_x = random.randint(-2, 2)
     shift_y = random.randint(-2, 2)
     
@@ -50,7 +50,10 @@ def augment_image(flat_image):
 if __name__== "__main__":
     def epoch(data_file, learning_rate, learning_rate_decay, random_offset=0.0):
         try:
-            inputs, expected_outputs = load_mnist_csv(data_file)
+            inputs, expected_outputs = load_mnist_csv(data_file[0])
+            inputs2, expected_outputs2 = load_mnist_csv(data_file[1])
+            inputs.extend(inputs2)
+            expected_outputs.extend(expected_outputs2)
         except FileNotFoundError as e:
             print(e)
             exit()
@@ -83,27 +86,28 @@ if __name__== "__main__":
             # print(f"Sample #{i+1}: AI guessed [{predicted_outputs.index(max(predicted_outputs))}] - Actual Digit is [{target_outputs.index(1.0)}]")
             # print(f"Sample #{i+1}: Loss = {loss[-1]:.4f}")
 
-            
-            if (i + 1) % 300 == 0:
-                learning_rate *= learning_rate_decay
-            neuralnetwork.backpropagate(predicted_outputs, target_outputs, learning_rate=learning_rate)
 
-            if ( i+1) % 300 == 0:
+            learning_rate = learning_rate * (1.0 / (1.0 + learning_rate_decay * (i + 1)))
+
+            neuralnetwork.backpropagate(predicted_outputs, target_outputs, learning_rate=learning_rate, batch_size=batch_size)
+
+            if ( i+1) % batch_size == 0:
                 print(f"After {i+1} samples:")
                 print(f"Batch Accuracy: {sum(batch_predicted_rigth) / len(batch_predicted_rigth) * 100:.4f}%")
-                print(f"Batch Average Cost = {sum(batch_loss) / len(batch_loss):.4f}")
+                print(f"Batch Cost = {sum(batch_loss) / len(batch_loss):.4f}")
                 batch_predicted_rigth.clear()
                 batch_loss.clear()
     
 
-    neuralnetwork = NeuralNetwork([784, 128, 64, 10],["SIGMOID", "SIGMOID", "SOFTMAX"])
-    neuralnetwork.load("trained_network_mnist_old.json")
-    write_to_file = "trained_network_mnist_old.json"
-    train_on = "mnist_train.csv"
-    learning_rate=0.0005
-    learning_rate_decay = 0.67
-    num_epoch = 10
+    neuralnetwork = NeuralNetwork([784, 128, 64, 10],["RELU", "RELU", "SOFTMAX"])
+    neuralnetwork.load("trained_network_mnist_RELU.json")
+    write_to_file = "trained_network_mnist_RELU.json"
+    train_on = ["mnist_train.csv","emnist_normalized_train.csv"]
+    learning_rate=0.01
+    learning_rate_decay = 0.000001
+    num_epoch = 20
     random_offset=0.0
+    batch_size = 64
   
 
 
@@ -121,7 +125,7 @@ if __name__== "__main__":
         cost = sum(loss) / len(loss)
         print(f"Epoch #{i + 1} completed:")
         print(f"Prediction:{sum(predicted_rigth)/len(predicted_rigth)*100:.4f}%")
-        print(f"Average Cost = {cost:.4f}")
+        print(f"Cost = {cost:.4f}")
 
     end_time = time.time()
 
@@ -129,4 +133,4 @@ if __name__== "__main__":
    
     neuralnetwork.save(write_to_file)
 
-        
+    
