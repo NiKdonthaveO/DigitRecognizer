@@ -7,3 +7,6 @@ pypy3.11/
 .vscode/
 .idea/
 *.zip
+# trained networks: only the main one goes to git
+*.json
+!trained_network.json

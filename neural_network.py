@@ -39,8 +39,9 @@ class NeuralNetwork:
         all_layer_gradients_biases= []
 
 
-        all_layer_gradients_weights.append(self.layers[-1].get_output_gradiants(self.allinputs[-2], predicted_outputs, target_outputs)[0])
-        all_layer_gradients_biases.append(self.layers[-1].get_output_gradiants(self.allinputs[-2], predicted_outputs, target_outputs)[1])
+        out_dW, out_dB = self.layers[-1].get_output_gradiants(self.allinputs[-2], predicted_outputs, target_outputs)
+        all_layer_gradients_weights.append(out_dW)
+        all_layer_gradients_biases.append(out_dB)
 
         layer_ahead = self.layers[-1]
 
@@ -65,31 +66,29 @@ class NeuralNetwork:
 
     def backpropagate(self, predicted_outputs, target_outputs, learning_rate,batch_size):
         dW, dB = self.get_all_gradients(predicted_outputs, target_outputs)
-        
-        if not hasattr(self, 'batch_weights'):
-            self.batch_weights = []
-            self.batch_biases = []
-            
-        self.batch_weights.append(dW)
-        self.batch_biases.append(dB)
-        
-        if len(self.batch_weights) == batch_size:
-            for i in range(len(self.layers)):
-                avg_w = [
-                    [
-                        sum(self.batch_weights[j][i][r][c] for j in range(batch_size)) / batch_size
-                        for c in range(len(self.batch_weights[0][i][0]))
-                    ]
-                    for r in range(len(self.batch_weights[0][i]))
-                ]
 
-                avg_b = [
-                    sum(self.batch_biases[j][i][b] for j in range(batch_size)) / batch_size
-                    for b in range(len(self.batch_biases[0][i]))
-                ]
-                
+        if getattr(self, 'batch_count', 0) == 0:
+            self.sum_weights = [[row[:] for row in layer_dW] for layer_dW in dW]
+            self.sum_biases = [layer_dB[:] for layer_dB in dB]
+            self.batch_count = 1
+        else:
+            for i in range(len(self.layers)):
+                sw, gw = self.sum_weights[i], dW[i]
+                for r in range(len(sw)):
+                    sw_r, gw_r = sw[r], gw[r]
+                    for c in range(len(sw_r)):
+                        sw_r[c] += gw_r[c]
+                sb, gb = self.sum_biases[i], dB[i]
+                for b in range(len(sb)):
+                    sb[b] += gb[b]
+            self.batch_count += 1
+
+        if self.batch_count == batch_size:
+            for i in range(len(self.layers)):
+                avg_w = [[v / batch_size for v in row] for row in self.sum_weights[i]]
+                avg_b = [v / batch_size for v in self.sum_biases[i]]
+
                 self.layers[i].update_weights(avg_w, learning_rate)
                 self.layers[i].update_biases(avg_b, learning_rate)
-                
-            self.batch_weights = []
-            self.batch_biases = []
+
+            self.batch_count = 0

@@ -1,12 +1,14 @@
 import os
+import sys
 import time
 from neural_network import NeuralNetwork 
 from train import load_mnist_csv, get_target
 
 if __name__== "__main__":
     neuralnetwork = NeuralNetwork([784, 128, 64, 10],["RELU", "RELU", "SOFTMAX"])
-    neuralnetwork.load("trained_network_mnist_RELU.json")
-    test_on = "mnist_test.csv"
+    model_file = sys.argv[1] if len(sys.argv) > 1 else "trained_network.json"
+    test_on = sys.argv[2] if len(sys.argv) > 2 else "mnist_test.csv"
+    neuralnetwork.load(model_file)
 
     try:
         inputs, expected_outputs = load_mnist_csv(test_on)
@@ -37,7 +39,7 @@ if __name__== "__main__":
         else:
             predicted_rigth.append(0)
 
-end_time = time.time()
-print(f"Testing completed in {end_time - start_time:.2f} seconds.")
-print(f"Prediction: {sum(predicted_rigth)/len(predicted_rigth)*100:.4f}%")
-print(f"Cost = {cost:.4f}")
+    end_time = time.time()
+    print(f"Testing completed in {end_time - start_time:.2f} seconds.")
+    print(f"Prediction: {sum(predicted_rigth)/len(predicted_rigth)*100:.4f}%")
+    print(f"Cost = {cost:.4f}")
